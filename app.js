@@ -340,16 +340,30 @@ document.addEventListener('click',e=>{ const tb=e.target.closest('[data-test]');
 
 /* =================== start =================== */
 let opening=false;
-function openBook(to=0){ if(opening) return; opening=true; $('coverBook').classList.add('opening');
- setTimeout(()=>{ if(to!==spread){ spread=to; try{ renderSpread(to); }catch(e){ console.warn(e); } } $('cover').classList.add('hide'); $('app').classList.add('show'); window.scrollTo(0,0); setTimeout(()=>{ stage.resize&&stage.resize(); fitPages(); },60); },900);
- setTimeout(()=>{ opening=false; fitPages(); $('coverBook').classList.remove('opening'); },1500); }
+function openBook(to=0){ if(opening) return; opening=true;
+ if(to!==spread||!$('pL').innerHTML){ spread=to; try{ renderSpread(to); }catch(e){ console.warn(e); } }
+ const app=$('app'), cov=$('cover'); app.classList.add('show','introing'); cov.classList.add('hide'); window.scrollTo(0,0);
+ const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const finish=()=>{ app.classList.remove('introing'); const ov=$('intro'); if(ov){ ov.classList.add('fade'); setTimeout(()=>ov.remove(),460); } opening=false; setTimeout(()=>{ stage.resize&&stage.resize(); fitPages(); },60); };
+ if(reduce){ finish(); return; }
+ requestAnimationFrame(()=>{ fitPages(); const R=$('book').getBoundingClientRect(); const one=getComputedStyle($('book')).gridTemplateColumns.split(' ').length<2;
+  const W=one?R.width:R.width/2, L=one?R.left:R.left+R.width/2; const ov=document.createElement('div'); ov.id='intro';
+  ov.innerHTML=`<div class="ib" style="left:${L}px;top:${R.top}px;width:${W}px;height:${R.height}px"><div class="ib-block"></div><div class="ib-page p3"><div class="bk"></div></div><div class="ib-page p2"><div class="bk"></div></div><div class="ib-page p1"><div class="bk"></div></div><div class="ib-cover"><div class="f"></div><div class="b"></div></div><div class="shade"></div></div>`;
+  document.body.appendChild(ov); const ib=ov.firstElementChild;
+  const cx=innerWidth/2-(L+W/2), cy=innerHeight/2-(R.top+R.height/2), s=Math.min(.62,innerHeight*.62/R.height);
+  ib.style.transition='none'; ib.style.transform=`translate(${cx}px,${cy+40}px) scale(${s*.85}) rotateX(18deg) rotateZ(-6deg)`; ib.style.opacity='0';
+  requestAnimationFrame(()=>{ ib.style.transition='transform 1s cubic-bezier(.2,.8,.2,1),opacity .4s'; ib.style.opacity='1'; ib.style.transform=`translate(${cx}px,${cy}px) scale(${s}) rotateX(8deg) rotateZ(-2deg)`;
+   setTimeout(()=>{ ib.style.transform='none'; },650);
+   setTimeout(()=>ib.classList.add('open'),1300);
+   setTimeout(finish,1300+1250+650); });
+  ov.onclick=()=>finish(); }); }
 $('coverBook').onclick=()=>openBook(0); $('coverBtn').onclick=()=>openBook(0); $('nBook').onclick=()=>openBook(1); $('nToc').onclick=()=>openBook(0);
 $('nTest').onclick=()=>{ openBook(LAST); setTimeout(openPicker,1000); }; $('nAi').onclick=()=>BT.openTeacher(); $('nHome').onclick=()=>$('cover').scrollTo({top:0,behavior:'smooth'});
 try{ if(T) makeIcons(); }catch(e){ console.warn(e); }
 if(T&&window.REAL3D) REAL3D.loadAll().then(()=>{ try{ makeIcons(); document.querySelectorAll('img[data-ic]').forEach(i=>{ const s=ICON[i.dataset.ic]; if(s&&s.length>2000) i.src=s; }); }catch(e){ console.warn(e); } });
 ['trophy',...TOP.map(t=>t.id)].forEach(k=>{ if(!ICON[k]||ICON[k].length<2000){ const t=TOP.find(x=>x.id===k); const e=k==='trophy'?'🏆':emoFor(t?Object.values(t.parts)[0][0]:''); ICON[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="72" font-size="70" text-anchor="middle">${e}</text></svg>`); } });
 $('quizIco').src=ICON.trophy;
-$('btnCover').onclick=()=>{ $('coverBook').classList.remove('opening'); $('cover').classList.remove('hide'); $('app').classList.remove('show'); };
+$('btnCover').onclick=()=>{ $('coverBook').classList.remove('opening'); $('app').classList.remove('introing'); $('cover').classList.remove('hide'); $('app').classList.remove('show'); };
 $('btnToc').onclick=()=>go(0); $('btnQuiz').onclick=openPicker; $('btnLab').onclick=()=>BT.openLab(); $('btnAi').onclick=()=>BT.openTeacher(); $('btnDict').onclick=openDict;
 $('prev').onclick=()=>go(spread-1); $('next').onclick=()=>go(spread+1); $('cPrev').onclick=()=>go(spread-1); $('cNext').onclick=()=>go(spread+1);
 (()=>{ let sx=0,sy=0,ok=false; const b=$('book');

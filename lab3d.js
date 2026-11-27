@@ -58,7 +58,7 @@ function base(kind){ dispose(); const S=E.scene=new T.Scene(); S.environment=E.e
  const edge=mesh(new T.BoxGeometry(16,.12,.12),new T.MeshStandardMaterial({color:lin('#5eead4'),emissive:lin('#2dd4bf'),emissiveIntensity:.6})); edge.position.set(0,-.06,4.25); R.add(edge);
  return {S,R}; }
 function loop(){ requestAnimationFrame(loop); if(!E.scene||!E.el||!E.r.domElement.isConnected) return;
- const dt=Math.min(E.clock.getDelta(),.05), t=E.clock.elapsedTime; E.idle=(E.idle||0)+dt;
+ const dt=Math.min(E.clock.getDelta(),.1), t=E.clock.elapsedTime; E.idle=(E.idle||0)+dt;
  if(E.tick) E.tick(t,dt);
  E.root.rotation.y=E.rotY+Math.sin(t*.3)*.06*Math.min(1,E.idle/3);
  const v=E.view; const d=v.d*E.zoom; E.cam.position.set(Math.sin(E.tilt*.3)*0,v.y+E.tilt*4*E.zoom,d); E.cam.lookAt(0,v.ly,0);
@@ -248,7 +248,8 @@ function breath(el){ const {S,R}=base('breath'); if(!mountEl(el,{d:10.8,y:4.8,ly
 }
 
 window.LAB3D={ ok:true,
- mount(el,kind){ try{ if(kind==='blood') blood(el); else if(kind==='amyl') amyl(el); else breath(el); return !!E.scene; }catch(e){ console.warn(e); return false; } },
+ kinds:{}, kit:{T,lin,M,GLASS,LIQ,mesh,at,ease,lerp,label,setLabel,base,mountEl,testTube,setLevel,beaker,bottle,pipette,drop,E},
+ mount(el,kind){ try{ E.api=null; if(kind==='blood') blood(el); else if(kind==='amyl') amyl(el); else if(kind==='breath') breath(el); else if(this.kinds[kind]) this.kinds[kind](el); else return false; return !!E.scene; }catch(e){ console.warn(e); return false; } },
  set(o){ if(E.api) try{ E.api.set(o); }catch(e){ console.warn(e); } },
  busy(){ return E.api&&E.api.busy?E.api.busy():false; },
  stop(){ dispose(); E.api=null; if(E.r&&E.r.domElement.parentNode) E.r.domElement.parentNode.removeChild(E.r.domElement); E.el=null; } };

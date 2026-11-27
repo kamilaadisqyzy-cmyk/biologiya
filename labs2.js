@@ -13,6 +13,9 @@ function setup(body,key,html,script){ const k=K(), st=k.state(); body.innerHTML=
  root.addEventListener('click',e=>{ const m=e.target.closest('[data-mode]'); if(!m) return; e.stopPropagation();
   if(m.dataset.mode==='auto'){ if(st.dirty){ X[key](body,true); } else A.start(); } else A.stop(); },true);
  return {k,st,A,isAuto,root,res:(id,cls,h)=>{ const r=k.$('#'+id); if(r){ r.className='res '+(cls||''); r.innerHTML=h; } }}; }
+function use3d(key,overlay){ const L=window.LAB3D; if(!(L&&L.ok&&L.kinds&&L.kinds[key])) return false; const el=document.getElementById('l3'); const svg=el.querySelector('svg');
+ if(!L.mount(el,key)) return false; el.classList.add('has3d'); if(svg){ if(overlay){ const d=document.createElement('div'); d.className='mview'; svg.parentNode.insertBefore(d,svg); d.appendChild(svg); } else svg.style.display='none'; } return true; }
+const S3=o=>{ if(window.LAB3D&&LAB3D.ok) LAB3D.set(o); };
 const btn=(id,label,extra='')=>`<button class="xb" id="${id}" ${extra}>${label}</button>`;
 const tbl=(id,head,rows)=>`<table class="obs" id="${id}"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 
@@ -31,8 +34,8 @@ X.cell=function(body,auto){
   `<div class="res" id="cres">Препарат дайындаудан баста.</div>${tbl('ctab',['Жасуша бөлігі','Табылды'],PARTS.map(p=>[p[1],`<span id="cp_${p[0]}">—</span>`]))}<div id="ccon"></div>`),
   async w=>{ for(const i of [0,1,2,3]){ prep(i); await w(700); } setMag(40); await w(600); for(let f=15;f<=62;f+=4){ focus(f); await w(60); } focus(62); await w(700);
    for(const p of PARTS){ await w(900); find(p[0]); } });
- const {k,st,isAuto,res}=W; st.prep=0; st.mag=10; st.f=15; st.found={}; const T=62;
- const draw=()=>{ const g=k.$('#cg'); const blur=Math.min(9,Math.abs(st.f-T)/5); let h=`<rect width="600" height="440" fill="#1e1b4b" opacity=".06"/>`;
+ const {k,st,isAuto,res}=W; st.prep=0; st.mag=10; st.f=15; st.found={}; const T=62; const D3=use3d('cell',true); if(D3) LAB3D.onPick=id=>{ if(!isAuto()) prep(id); };
+ const draw=()=>{ const g=k.$('#cg'); const blur=Math.min(9,Math.abs(st.f-T)/5); let h=D3?'':`<rect width="600" height="440" fill="#1e1b4b" opacity=".06"/>`;
   if(st.prep<4){ // slide preparation
    h+=`<rect x="90" y="190" width="420" height="80" rx="8" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="3"/>`;
    if(st.prep>=1) h+=`<ellipse cx="300" cy="230" rx="${st.prep>=2?70:40}" ry="${st.prep>=2?26:16}" fill="#93c5fd" opacity=".7"/>`;
@@ -48,7 +51,7 @@ X.cell=function(body,auto){
      <ellipse cx="${x+(r%3===0?40:cw/sc-45)*sc}" cy="${y+ch/2}" rx="${15*sc}" ry="${12*sc}" fill="#8a4b16" ${big?'data-hit="nuc"':''}/><circle cx="${x+(r%3===0?44:cw/sc-41)*sc}" cy="${y+ch/2-2*sc}" r="${4*sc}" fill="#3b1d06" pointer-events="none"/></g>`; }
    h+=`<g clip-path="url(#eye)" filter="${blur>.6?'url(#blur)':''}">${cells}</g><circle cx="300" cy="215" r="190" fill="none" stroke="#0f172a" stroke-width="10"/>
     <text x="300" y="430" text-anchor="middle" ${FONT} font-size="17" fill="#3730a3">Үлкейту: x${st.mag*10} (окуляр x10 · объектив x${st.mag})</text>`; }
-  g.innerHTML=h; const bl=k.$('#bl'); if(bl) bl.setAttribute('stdDeviation',blur.toFixed(1)); };
+  if(D3){ S3({prep:st.prep,mag:st.mag,f:st.f}); const mv=k.$('#l3 .mview'); if(mv) mv.classList.toggle('on',st.prep>=4); } g.innerHTML=h; const bl=k.$('#bl'); if(bl) bl.setAttribute('stdDeviation',blur.toFixed(1)); };
  const step=()=>{ const ok=st.prep>=4, sharp=Math.abs(st.f-T)<=6, n=Object.keys(st.found).length; k.stepTo(body,!ok?0:!(sharp&&st.mag===40)?1:n<4?2:3);
   ['c0','c1','c2','c3'].forEach((id,i)=>{ const b=k.$('#'+id); b.disabled=st.prep!==i; b.classList.toggle('on',st.prep>i); });
   const nx=PARTS.find(p=>!st.found[p[0]]); k.$('#ctask').innerHTML=PARTS.map(p=>`<span class="tchip ${st.found[p[0]]?'ok':nx&&nx[0]===p[0]?'cur':''}">${p[1]}</span>`).join('');
@@ -76,7 +79,7 @@ X.mitosis=function(body,auto){
    `<b>Митоздық индекс</b> = бөлініп жатқан жасушалар / барлық жасушалар × 100%. Есепте:<div class="brow" id="mi"></div>`],
   `<div class="res" id="mres">Микроскоп көрінісіндегі жасушаны бас.</div>${tbl('mtab',['Фаза','Саны'],PH.map(p=>[p[1],`<span id="mc_${p[0]}">0</span>`]))}<div id="mcon"></div>`),
   async w=>{ for(let i=0;i<st.cells.length;i++){ if(st.cells[i].ok) continue; sel(i); await w(450); classify(st.cells[i].ph); await w(350); } await w(700); const r=k.$('#mi [data-ok="1"]'); if(r) pickMI(r); });
- const {k,st,isAuto,res}=W;
+ const {k,st,isAuto,res}=W; const D3=use3d('mitosis',true); if(D3) k.$('#l3 .mview').classList.add('on');
  const plan=['int','int','int','int','int','int','int','pro','pro','pro','met','met','ana','ana','tel','int'].sort(()=>Math.random()-.5);
  st.cells=plan.map((ph,i)=>({ph,x:300+((i%4)-1.5)*102+rnd(-8,8),y:215+(Math.floor(i/4)-1.5)*92+rnd(-6,6),ok:0})); st.sel=-1;
  const chrom=(x,y,a,c='#6b21a8')=>`<path d="M${x-8} ${y-3} q4 6 8 0 q4 -6 8 0" transform="rotate(${a} ${x} ${y})" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
@@ -115,7 +118,7 @@ X.dna=function(body,auto){
    `<b>Сұрақ:</b> ДНҚ неге суық спирт қабатында тұнбаға түседі?<div class="brow" id="dq">${[['ДНҚ спиртте ерімейді',1],['Спирт ДНҚ-ны бояйды',0],['Спирт ДНҚ-ны ыдыратады',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="dres">Бананды езуден баста.</div>${tbl('dtab',['Реагент / әрекет','Қызметі'],[])}<div id="dcon"></div>`),
   async w=>{ for(let i=0;i<5;i++){ act(i); await w(2200); } await w(500); ans(k.$('#dq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.s=0; st.t=0;
+ const {k,st,isAuto,res}=W; st.s=0; st.t=0; const D3=use3d('dna'); if(D3) LAB3D.onPick=id=>{ if(!isAuto()) act(id); };
  const draw=()=>{ const s=st.s; let h='';
   // mortar
   h+=`<g transform="translate(40,250)"><path d="M0 40 q75 110 150 0 z" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/><ellipse cx="75" cy="40" rx="75" ry="14" fill="${s>=1?'#fde68a':'#e2e8f0'}"/>${s<1?'<path d="M30 20 q45 -40 90 0 q-45 20 -90 0" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>':''}<text x="75" y="125" text-anchor="middle" ${FONT} font-size="15" fill="#334155">Келі</text></g>`;
@@ -129,7 +132,7 @@ X.dna=function(body,auto){
    ${s>=5?'<line x1="25" y1="-60" x2="25" y2="110" stroke="#94a3b8" stroke-width="6"/><ellipse cx="25" cy="40" rx="14" ry="22" fill="#ffffff" opacity=".95"/>':''}</g>
    <text x="55" y="372" text-anchor="middle" ${FONT} font-size="15" fill="#334155">Пробирка</text></g>`;
   if(s>=4) h+=`<text x="300" y="40" text-anchor="middle" ${FONT} font-size="20" fill="#7c3aed">✨ ДНҚ жіпшелері — ақ, шырышты</text>`;
-  k.$('#dg').innerHTML=h; };
+  k.$('#dg').innerHTML=h; S3({s:st.s}); };
  const step=()=>{ k.stepTo(body,st.done?6:st.s); ST.forEach((s,i)=>{ const b=k.$('#'+s[0]); b.disabled=i!==st.s; b.classList.toggle('on',i<st.s); }); k.tip(st.s<5?`Келесі әрекет: <b>${ST[st.s][1]}</b>`:st.done?'':'Сұраққа жауап бер 👉'); };
  const act=i=>{ if(i!==st.s) return; st.s++; st.dirty=1; res('dres','',ST[i][2]); const tr=document.createElement('tr'); tr.innerHTML=`<td>${ST[i][1]}</td><td>${ST[i][2]}</td>`; k.$('#dtab').appendChild(tr); draw(); step(); };
  const ans=b=>{ if(st.s<5||!b) return; if(b.dataset.q==='1'){ st.done=1; b.classList.add('on'); res('dres','ok','Дұрыс! ДНҚ суда ериді, ал спиртте ерімейді, сондықтан тұнбаға түседі.');
@@ -153,7 +156,7 @@ X.protein=function(body,auto){
    `<b>Нәтиже:</b> полипептид тізбегі дайын. Ол неше аминқышқылынан тұрады?<div class="brow" id="pq"></div>`],
   `<div class="res" id="pres">ДНҚ-ның бірінші нуклеотидіне комплементар иРНҚ нуклеотидін таңда.</div><div id="pcon"></div>`),
   async w=>{ while(st.i<R.length){ nuc(R[st.i]); await w(260); } await w(600); while(st.c<5){ await w(700); aa(v.aa[st.c]); } await w(800); const q=k.$('#pq [data-ok="1"]'); if(q) final(q); });
- const {k,st,isAuto,res}=W; st.i=0; st.c=0;
+ const {k,st,isAuto,res}=W; st.i=0; st.c=0; const D3=use3d('protein'); if(D3) S3({D,R});
  const draw=()=>{ let h=`<text x="20" y="40" ${FONT} font-size="16" fill="#1e3a8a">ДНҚ (матрица)</text>`;
   D.forEach((n,j)=>{ const x=30+j*36; h+=`<rect x="${x}" y="52" width="32" height="40" rx="7" fill="#bfdbfe" stroke="#1d4ed8"/><text x="${x+16}" y="79" text-anchor="middle" ${FONT} font-size="18" fill="#1e3a8a">${n}</text>`; if(j%3===0) h+=`<line x1="${x-2}" y1="48" x2="${x-2}" y2="96" stroke="#94a3b8" stroke-dasharray="3 3"/>`; });
   h+=`<text x="20" y="130" ${FONT} font-size="16" fill="#9d174d">иРНҚ</text>`;
@@ -161,7 +164,7 @@ X.protein=function(body,auto){
   if(st.i>=R.length){ const rx=30+st.c*108; if(st.c<5) h+=`<rect x="${rx-6}" y="130" width="120" height="62" rx="26" fill="#a78bfa" opacity=".35" stroke="#7c3aed" stroke-width="3"/><text x="${rx+54}" y="215" text-anchor="middle" ${FONT} font-size="14" fill="#5b21b6">рибосома</text>`;
    h+=`<text x="20" y="270" ${FONT} font-size="16" fill="#065f46">Полипептид</text>`; for(let j=0;j<st.c;j++){ const x=60+j*96; const stop=v.aa[j]==='СТОП'; if(stop) continue; h+=`${j?`<line x1="${x-58}" y1="320" x2="${x-38}" y2="320" stroke="#065f46" stroke-width="4"/>`:''}<circle cx="${x}" cy="320" r="38" fill="${['#34d399','#fbbf24','#60a5fa','#f472b6'][j%4]}" stroke="#065f46" stroke-width="3"/><text x="${x}" y="326" text-anchor="middle" ${FONT} font-size="17" fill="#064e3b">${v.aa[j]}</text>`; }
    if(st.c<5) h+=`<g transform="translate(${30+st.c*108+18},200)"><path d="M18 30 v40 M0 30 h36" stroke="#16a34a" stroke-width="5"/><text x="18" y="22" text-anchor="middle" ${FONT} font-size="13" fill="#166534">тРНҚ</text></g>`; }
-  k.$('#pg').innerHTML=h; };
+  k.$('#pg').innerHTML=h; S3({i:st.i,c:st.c,aa:v.aa}); };
  const step=()=>{ k.stepTo(body,st.done?3:st.i<R.length?0:st.c<5?1:2);
   if(st.i>=R.length&&st.c<5){ const right=v.aa[st.c]; const opts=[right,...POOL.filter(x=>x!==right).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5); k.$('#paa').innerHTML=opts.map(o=>`<button class="xb" data-aa="${o}">${o}</button>`).join(''); } else if(st.c>=5) k.$('#paa').innerHTML='';
   if(st.c>=5&&!k.$('#pq').innerHTML) k.$('#pq').innerHTML=[[4,1],[5,0],[15,0],[3,0]].sort(()=>Math.random()-.5).map(([n,o])=>`<button class="xb" data-pq="${n}" data-ok="${o}">${n}</button>`).join('');
@@ -185,7 +188,7 @@ X.bile=function(body,auto){
    `<b>Сұрақ:</b> май неге 2-пробиркада қабат болып бөлінбеді?<div class="brow" id="bq">${[['Өт майды ұсақ тамшыларға бөлді (эмульсиялады)',1],['Өт майды суға айналдырды',0],['Өт майды глюкозаға ыдыратты',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="bres">Пробиркаларға су мен май құюдан баста.</div>${tbl('btab',['Пробирка','Сілкігеннен кейін','5 минуттан кейін'],[['1 — су + май','<span id="b1a">?</span>','<span id="b1b">?</span>'],['2 — су + май + өт','<span id="b2a">?</span>','<span id="b2b">?</span>']])}<div id="bcon"></div>`),
   async w=>{ for(let i=0;i<4;i++){ act(i); await w(i===2?2000:i===3?2600:1100); } ans(k.$('#bq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.s=0; st.shake=0;
+ const {k,st,isAuto,res}=W; st.s=0; st.shake=0; const D3=use3d('bile'); if(D3) LAB3D.onPick=id=>{ if(!isAuto()) act(id); };
  const tube=(x,n,bile)=>{ const s=st.s; let h=`<g transform="translate(${x},70) rotate(${st.shake?Math.sin(Date.now()/40)*8:0} 50 150)"><rect x="20" y="0" width="60" height="280" rx="30" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>`;
   if(s>=1){ const mixed=s>=3, emul=bile&&s>=3, sep=!bile&&s>=4;
    if(!mixed||sep){ h+=`<rect x="24" y="190" width="52" height="86" rx="24" fill="#bae6fd"/><rect x="24" y="150" width="52" height="42" fill="#fde047"/>`; }
@@ -193,7 +196,7 @@ X.bile=function(body,auto){
    else { h+=`<rect x="24" y="150" width="52" height="126" rx="24" fill="#bae6fd"/>${Array.from({length:14},()=>`<circle cx="${rnd(32,68)}" cy="${rnd(160,268)}" r="${rnd(5,9)}" fill="#fde047"/>`).join('')}`; }
    if(bile&&s>=2) h+=`<rect x="24" y="${mixed?140:140}" width="52" height="10" fill="#4d7c0f" opacity="${mixed?0:.8}"/>`; }
   return h+`</g><text x="${x+50}" y="380" text-anchor="middle" ${FONT} font-size="16" fill="#334155">${n}</text>`; };
- const draw=()=>{ k.$('#bg').innerHTML=tube(130,'1 — бақылау',false)+tube(360,'2 — өт қосылған',true)+(st.s>=4?`<text x="300" y="40" text-anchor="middle" ${FONT} font-size="18" fill="#7c3aed">5 минуттан кейін</text>`:''); };
+ const draw=()=>{ k.$('#bg').innerHTML=tube(130,'1 — бақылау',false)+tube(360,'2 — өт қосылған',true)+(st.s>=4?`<text x="300" y="40" text-anchor="middle" ${FONT} font-size="18" fill="#7c3aed">5 минуттан кейін</text>`:''); S3({s:st.shake?3:st.s}); };
  const step=()=>{ k.stepTo(body,st.done?5:st.s); ['b0','b1','b2','b3'].forEach((id,i)=>{ const b=k.$('#'+id); b.disabled=i!==st.s; b.classList.toggle('on',i<st.s); }); k.tip(st.done?'':['Су мен май құй','2-пробиркаға өт қос','Пробиркаларды сілкі','5 минут күт','Сұраққа жауап бер 👉'][st.s]); };
  const act=i=>{ if(i!==st.s) return; st.dirty=1;
   if(i===2){ st.shake=1; const t0=Date.now(); const loop=()=>{ draw(); if(Date.now()-t0<1500) requestAnimationFrame(loop); else { st.shake=0; st.s=3; draw(); step(); k.$('#b1a').textContent='Май тамшыларға бөлінді (ірі)'; k.$('#b2a').textContent='Біртекті сүттей ақшыл'; res('bres','','Екеуі де бұлыңғыр болды. Енді 5 минут күтіп көрейік.'); } }; loop(); return; }
@@ -215,7 +218,7 @@ X.smear=function(body,auto){
    `<b>Салыстыр:</b> қай эритроциттерде ядро бар?<div class="brow" id="sq">${[['Бақа эритроциттерінде',1],['Адам эритроциттерінде',0],['Екеуінде де жоқ',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="sres">Адам қанының препараты. Эритроцитті тап.</div>${tbl('stab',['Белгі','Адам','Бақа'],[['Эритроцит пішіні','<span id="s1">?</span>','<span id="s2">?</span>'],['Эритроцит ядросы','<span id="s3">?</span>','<span id="s4">?</span>'],['Өлшемі','<span id="s5">?</span>','<span id="s6">?</span>']])}<div id="scon"></div>`),
   async w=>{ for(const t of T3){ await w(900); find(t[0]); } await w(900); setView('frog'); await w(1600); ans(k.$('#sq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.view='hum'; st.found={};
+ const {k,st,isAuto,res}=W; st.view='hum'; st.found={}; const D3=use3d('smear',true); if(D3){ k.$('#l3 .mview').classList.add('on'); LAB3D.onPick=id=>{ if(!isAuto()) setView(id); }; }
  const H=Array.from({length:46},()=>[rnd(110,490),rnd(30,400)]), Fr=Array.from({length:20},()=>[rnd(120,480),rnd(40,390),rnd(0,180)]);
  const draw=()=>{ let c='';
   if(st.view==='hum'){ H.forEach(([x,y])=>c+=`<g data-hit="rbc"><circle cx="${x}" cy="${y}" r="19" fill="url(#rbc)"/><circle cx="${x}" cy="${y}" r="7" fill="#fecaca" opacity=".8"/></g>`);
@@ -223,7 +226,7 @@ X.smear=function(body,auto){
     <g data-hit="wbc"><circle cx="190" cy="320" r="26" fill="#e9d5ff" stroke="#a855f7" stroke-width="2"/><circle cx="190" cy="320" r="17" fill="#7c3aed"/></g>`;
    [[250,120],[360,300],[420,150],[230,260],[330,370]].forEach(([x,y])=>c+=`<g data-hit="plt"><circle cx="${x}" cy="${y}" r="6" fill="#a855f7"/><circle cx="${x+6}" cy="${y+3}" r="4" fill="#c084fc"/></g>`); }
   else Fr.forEach(([x,y,a])=>c+=`<g transform="rotate(${a} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="34" ry="21" fill="#f87171" stroke="#b91c1c"/><ellipse cx="${x}" cy="${y}" rx="11" ry="8" fill="#7f1d1d"/></g>`);
-  k.$('#sg').innerHTML=`<circle cx="300" cy="215" r="206" fill="#0f172a"/><circle cx="300" cy="215" r="200" fill="url(#lens3)"/><g clip-path="url(#eye3)">${c}</g><text x="300" y="434" text-anchor="middle" ${FONT} font-size="16" fill="#9f1239">${st.view==='hum'?'🧍 Адам қаны':'🐸 Бақа қаны'} · x400</text>`; };
+  k.$('#sg').innerHTML=`<circle cx="300" cy="215" r="206" fill="#0f172a"/><circle cx="300" cy="215" r="200" fill="url(#lens3)"/><g clip-path="url(#eye3)">${c}</g><text x="300" y="434" text-anchor="middle" ${FONT} font-size="16" fill="#9f1239">${st.view==='hum'?'🧍 Адам қаны':'🐸 Бақа қаны'} · x400</text>`; S3({view:st.view}); };
  const step=()=>{ const n=Object.keys(st.found).length; k.stepTo(body,st.done?3:n<3?0:!st.frog?1:2); const nx=T3.find(t=>!st.found[t[0]]);
   k.$('#stask').innerHTML=T3.map(t=>`<span class="tchip ${st.found[t[0]]?'ok':nx&&nx[0]===t[0]?'cur':''}">${t[1]}</span>`).join('');
   k.tip(st.done?'':nx?`Тап: <b>${nx[1]}</b>`:!st.frog?'Бақа қанына ауыстыр':'Салыстырып, жауап бер 👉'); };
@@ -248,7 +251,7 @@ X.kidney=function(body,auto){
    `<b>Есепте:</b> тәулігіне 180 л бірінші несептен 1,5 л соңғы несеп түзіледі. Судың қанша пайызы кері сіңді?<div class="brow" id="kq">${[['≈ 99%',1],['≈ 50%',0],['≈ 10%',0],['≈ 1%',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="kres">Қаннан бірінші несепке өтетін заттарды таңда.</div>${tbl('ktab',['Зат','Бірінші несепте','Соңғы несепте'],P.map(p=>[p[1],`<span id="k1${p[0]}">?</span>`,`<span id="k2${p[0]}">?</span>`]))}<div id="kcon"></div>`),
   async w=>{ for(const p of P){ if(p[2]){ tog('f',p[0]); await w(350); } } chkF(); await w(1800); for(const p of P){ if(p[2]&&p[3]){ tog('r',p[0]); await w(350); } } chkR(); await w(1800); ans(k.$('#kq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.ph=0; st.f={}; st.r={}; st.anim=0;
+ const {k,st,isAuto,res}=W; st.ph=0; st.f={}; st.r={}; st.anim=0; const D3=use3d('kidney');
  const draw=()=>{ const t=st.anim; let h=`<path d="M70 120 C 70 60, 170 60, 170 120 C 170 180, 70 180, 70 120" fill="#fecdd3" stroke="#be123c" stroke-width="5"/>
   <circle cx="120" cy="120" r="32" fill="#ef4444" opacity=".85"/><path d="M20 105 h60 M20 135 h60" stroke="#dc2626" stroke-width="10"/><text x="120" y="205" text-anchor="middle" ${FONT} font-size="14" fill="#9f1239">Капсула + шумақ</text>
   <path d="M170 120 C 260 120, 230 60, 300 70 S 380 150, 330 200 S 300 300, 380 330 S 500 300, 520 360 L 520 420" fill="none" stroke="#f59e0b" stroke-width="22" stroke-linecap="round" opacity=".55"/>
@@ -258,7 +261,7 @@ X.kidney=function(body,auto){
   if(st.ph===0) P.forEach((p,i)=>h+=`<text x="${40+i*15}" y="${100+(i%2)*40}" font-size="18">${em[p[0]]}</text>`);
   if(st.ph>=1) P.filter(p=>p[2]).forEach((p,i)=>{ const u=Math.min(1,t+i*.05); h+=`<text x="${200+u*(st.ph>=2&&p[3]?120:300)}" y="${110+u*(st.ph>=2&&p[3]?120:240)+i*8}" font-size="18">${em[p[0]]}</text>`; });
   if(st.ph>=1) P.filter(p=>!p[2]).forEach((p,i)=>h+=`<text x="${30+i*22}" y="${148}" font-size="18">${em[p[0]]}</text>`);
-  k.$('#kg').innerHTML=h; };
+  k.$('#kg').innerHTML=h; S3({ph:st.ph}); };
  const animate=()=>{ st.anim=0; const t0=performance.now(); const loop=n=>{ st.anim=Math.min(1,(n-t0)/1400); draw(); if(st.anim<1) requestAnimationFrame(loop); }; requestAnimationFrame(loop); };
  const step=()=>{ k.stepTo(body,st.done?3:st.ph); k.tip(st.done?'':['Бірінші несепке өтетін заттарды белгіле','Қанға қайта сіңетін заттарды белгіле','Есепті шығар 👉'][st.ph]||''); };
  const tog=(g,key)=>{ const o=g==='f'?st.f:st.r; o[key]=!o[key]; st.dirty=1; const b=k.$(`[data-${g}="${key}"]`); if(b) b.classList.toggle('on',!!o[key]); };
@@ -283,17 +286,17 @@ X.skin=function(body,auto){
    `<b>Кемінде 3 аймақты</b> өлшеп, кестені толтыр. Содан кейін сұраққа жауап бер:<div class="brow" id="kq2">${[['Саусақ ұшында',1],['Арқада',0],['Иықта',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div><i>Рецепторлар қай жерде ең тығыз?</i>`],
   `<div class="res" id="kres2">Аймақты таңда.</div>${tbl('ktab2',['Аймақ','Ең кіші қашықтық'],Z.map(z=>[z[1],`<span id="kz_${z[0]}">—</span>`]))}<div id="kcon2"></div>`),
   async w=>{ for(const z of Z.slice(0,4)){ pick(z[0]); await w(500); let lo=1,hi=60; while(hi-lo>1){ const m=Math.floor((lo+hi)/2); setD(m); await w(200); touch(); await w(450); if(st.last===2) hi=m; else lo=m; } setD(hi); touch(); await w(400); save(); await w(500); } ans(k.$('#kq2 [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.z=null; st.d=20; st.rec={}; st.last=0;
+ const {k,st,isAuto,res}=W; st.z=null; st.d=20; st.rec={}; st.last=0; const D3=use3d('skin'); if(D3) LAB3D.onPick=id=>{ if(!isAuto()) pick(id); };
  const draw=()=>{ let h=`<g fill="#fde68a" stroke="#d97706" stroke-width="3"><circle cx="300" cy="70" r="36"/><rect x="250" y="110" width="100" height="160" rx="30"/><path d="M250 125 L170 160 L140 230 L120 290 L135 296 L160 240 L190 180 L250 160z"/><path d="M350 125 L430 160 L460 230 L480 290 L465 296 L440 240 L410 180 L350 160z"/><rect x="258" y="265" width="38" height="150" rx="16"/><rect x="304" y="265" width="38" height="150" rx="16"/></g>`;
   Z.forEach(z=>{ const [x,y]=z[3]; const on=st.z===z[0]; h+=`<g data-hit="${z[0]}"><circle cx="${x}" cy="${y}" r="${on?15:11}" fill="${on?'#06b6d4':st.rec[z[0]]?'#10b981':'#f43f5e'}" stroke="#fff" stroke-width="3"/><text x="${x+(x>300?18:-18)}" y="${y+5}" text-anchor="${x>300?'start':'end'}" ${FONT} font-size="14" fill="#334155">${z[1]}</text></g>`; });
   if(st.z){ const px=st.d*2.2; h+=`<g transform="translate(470,40)"><rect x="-10" y="-10" width="140" height="130" rx="14" fill="#fff" stroke="#c7d2fe"/><path d="M60 0 L${60-px/2} 90 M60 0 L${60+px/2} 90" stroke="#475569" stroke-width="4"/><circle cx="60" cy="0" r="6" fill="#475569"/>
    <circle cx="${60-px/2}" cy="92" r="4" fill="#ef4444"/><circle cx="${60+px/2}" cy="92" r="4" fill="#ef4444"/><text x="60" y="112" text-anchor="middle" ${FONT} font-size="13" fill="#334155">${st.d} мм</text></g>`;
    if(st.last) h+=`<text x="530" y="200" text-anchor="middle" ${FONT} font-size="18" fill="${st.last===2?'#059669':'#e11d48'}">${st.last===2?'«Екі нүкте!»':'«Бір нүкте»'}</text>`; }
-  k.$('#kg2').innerHTML=h; };
+  k.$('#kg2').innerHTML=h; S3({z:st.z,d:st.d,rec:Object.assign({},st.rec),...(st.last?{}:{last:0})}); };
  const step=()=>{ const n=Object.keys(st.rec).length; k.stepTo(body,st.done?3:!st.z?0:n<3?1:2); k.tip(st.done?'':!st.z?'Дене аймағын таңда':n<3?'Қашықтықты өзгертіп, тигізіп көр':'Сұраққа жауап бер 👉'); };
  const pick=z=>{ st.z=z; st.last=0; k.$$('[data-z]').forEach(b=>b.classList.toggle('on',b.dataset.z===z)); res('kres2','',`Аймақ: ${Z.find(x=>x[0]===z)[1]}. Қашықтықты қойып, «Тигізу» бас.`); draw(); step(); };
  const setD=d=>{ st.d=d; k.$('#kd').value=d; k.$('#kdv').textContent=d+' мм'; st.last=0; draw(); };
- const touch=()=>{ if(!st.z) return; st.dirty=1; const th=Z.find(x=>x[0]===st.z)[2]; st.last=st.d>=th?2:1; draw(); };
+ const touch=()=>{ if(!st.z) return; st.dirty=1; const th=Z.find(x=>x[0]===st.z)[2]; st.last=st.d>=th?2:1; S3({touch:1,last:st.last}); draw(); };
  const save=()=>{ if(!st.z) return; const th=Z.find(x=>x[0]===st.z)[2]; if(st.last!==2){ res('kres2','bad','Алдымен екі нүкте сезілетін қашықтықты тап.'); return; } if(st.d-th>4){ res('kres2','bad',`${st.d} мм-де екі нүкте сезіледі, бірақ бұл ең кіші қашықтық емес. Азайтып көр.`); return; }
   st.rec[st.z]=st.d; k.$('#kz_'+st.z).textContent=st.d+' мм'; res('kres2','ok',`Жазылды: ${Z.find(x=>x[0]===st.z)[1]} — ${st.d} мм.`); draw(); step(); };
  const ans=b=>{ if(Object.keys(st.rec).length<3||!b) return; if(b.dataset.q==='1'){ st.done=1; b.classList.add('on'); res('kres2','ok','Дұрыс!'); k.$('#kcon2').innerHTML=k.concl('Екі нүкте ажыратылатын қашықтық неғұрлым аз болса, сол аймақта <b>сезу рецепторлары</b> соғұрлым тығыз. Саусақ ұшы мен ерінде рецепторлар өте көп (2–3 мм), ал арқа мен иықта аз (40–50 мм). Сондықтан біз заттарды саусақпен сипап танимыз.'); step(); } else res('kres2','bad','Қате. Кестедегі ең кіші санға қара.'); };
@@ -315,7 +318,7 @@ X.bone=function(body,auto){
    `<b>Сұрақ:</b> HCl-дегі сүйектен қандай заттар жойылды?<div class="brow" id="oq">${[['Минерал тұздар (кальций)',1],['Органикалық зат (оссеин)',0],['Су',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="ores">1-сүйекті тұз қышқылына салудан баста.</div>${tbl('otab',['Сүйек','Иу','Ұру'],S.map(s=>[s[1],`<span id="ob_${s[0]}">?</span>`,`<span id="oh_${s[0]}">?</span>`]))}<div id="ocon"></div>`),
   async w=>{ act(0); await w(2400); act(1); await w(2400); for(const s of S){ test('bend',s[0]); await w(900); test('hit',s[0]); await w(900); } await w(400); ans(k.$('#oq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.s=0; st.t={}; st.fx=null;
+ const {k,st,isAuto,res}=W; st.s=0; st.t={}; st.fx=null; const D3=use3d('bone'); if(D3) LAB3D.onPick=id=>{ if(isAuto()) return; if(id==='o0') act(0); else if(id==='o1') act(1); else { const [m,b]=id.split(':'); test(m,b); } };
  const boneP=(x,y,col,bend,broken)=>broken?`<g>${[0,1,2,3,4,5,6,7,8].map(i=>`<circle cx="${x+rnd(-40,40)}" cy="${y+40+rnd(-6,10)}" r="${rnd(3,8)}" fill="${col}"/>`).join('')}</g>`:
   `<path d="M${x-50} ${y} Q ${x} ${y+bend} ${x+50} ${y}" stroke="#a8a29e" stroke-width="21" stroke-linecap="round" fill="none"/>${[[-54,-6],[-54,8],[54,-6],[54,8]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="13.5" fill="#a8a29e"/>`).join('')}<path d="M${x-50} ${y} Q ${x} ${y+bend} ${x+50} ${y}" stroke="${col}" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="${x-54}" cy="${y-6}" r="11" fill="${col}"/><circle cx="${x-54}" cy="${y+8}" r="11" fill="${col}"/><circle cx="${x+54}" cy="${y-6}" r="11" fill="${col}"/><circle cx="${x+54}" cy="${y+8}" r="11" fill="${col}"/>`;
  const draw=()=>{ const s=st.s, fx=st.fx; let h='';
@@ -325,11 +328,11 @@ X.bone=function(body,auto){
   S.forEach((b,i)=>{ const x=150+i*150, y=330; const tb=fx&&fx.k===b[0]; const bend=tb&&fx.m==='bend'&&b[0]==='acid'?60:0; const broken=(tb&&fx.m==='hit'&&b[0]==='burn')||(st.t['hit:burn']&&b[0]==='burn');
    const avail=b[0]==='nat'||(b[0]==='acid'&&s>=1)||(b[0]==='burn'&&s>=2);
    h+=`<g opacity="${avail?1:.25}">${boneP(x,y,cols[b[0]],bend,broken)}<text x="${x}" y="${y+60}" text-anchor="middle" ${FONT} font-size="13" fill="#334155">${b[1]}</text></g>`; });
-  k.$('#og').innerHTML=h; };
+  k.$('#og').innerHTML=h; S3({s:st.s}); };
  const done3=()=>S.every(s=>st.t['bend:'+s[0]]&&st.t['hit:'+s[0]]);
  const step=()=>{ k.stepTo(body,st.done?4:st.s<2?st.s:!done3()?2:3); ['o0','o1'].forEach((id,i)=>{ const b=k.$('#'+id); b.disabled=i!==st.s; b.classList.toggle('on',i<st.s); }); k.tip(st.done?'':st.s===0?'Сүйекті HCl-ге сал':st.s===1?'Келесі сүйекті күйдір':!done3()?'Әр сүйекті иіп, ұрып көр':'Сұраққа жауап бер 👉'); };
  const act=i=>{ if(i!==st.s) return; st.dirty=1; st.s++; res('ores','',i===0?'3 тәулік өтті ⏳ Қышқыл сүйектегі кальций тұздарын ерітті.':'Сүйек күйдірілді 🔥 Органикалық зат (оссеин) жанып кетті.'); draw(); step(); };
- const test=(m,b)=>{ if((b==='acid'&&st.s<1)||(b==='burn'&&st.s<2)){ k.tip('Бұл сүйек әлі дайын емес'); return; } st.t[m+':'+b]=1; st.dirty=1; st.fx={m,k:b}; k.$(`#${m==='bend'?'ob':'oh'}_${b}`).textContent=OUT[b][m]; const bb=k.$(`[data-t="${m}:${b}"]`); if(bb) bb.classList.add('on'); draw(); setTimeout(()=>{ st.fx=null; draw(); },800); step(); };
+ const test=(m,b)=>{ if((b==='acid'&&st.s<1)||(b==='burn'&&st.s<2)){ k.tip('Бұл сүйек әлі дайын емес'); return; } st.t[m+':'+b]=1; st.dirty=1; st.fx={m,k:b}; S3({fx:{m,k:b}}); k.$(`#${m==='bend'?'ob':'oh'}_${b}`).textContent=OUT[b][m]; const bb=k.$(`[data-t="${m}:${b}"]`); if(bb) bb.classList.add('on'); draw(); setTimeout(()=>{ st.fx=null; draw(); },800); step(); };
  const ans=b=>{ if(!done3()||!b) return; if(b.dataset.q==='1'){ st.done=1; b.classList.add('on'); res('ores','ok','Дұрыс!'); k.$('#ocon').innerHTML=k.concl('Сүйек <b>органикалық</b> (оссеин ≈ 1/3) және <b>бейорганикалық</b> (кальций тұздары ≈ 2/3) заттардан тұрады. Минерал тұздар сүйекке <b>қаттылық</b>, органикалық зат — <b>серпімділік</b> береді. Екеуі бірге сүйекті әрі берік, әрі серпімді етеді. Балаларда органикалық зат көп (сүйек иілгіш), қарттарда минерал көп (сүйек сынғыш).'); step(); } else res('ores','bad','Қате. HCl-дегі сүйек қатты ма, әлде иілгіш пе?'); };
  W.root.addEventListener('click',e=>{ if(isAuto()) return; const b=e.target.closest('button'); if(!b) return; if(b.id==='o0') act(0); if(b.id==='o1') act(1); if(b.dataset.t){ const [m,s]=b.dataset.t.split(':'); test(m,s); } if(b.dataset.q) ans(b); });
  draw(); step(); if(auto) W.A.start(); };
@@ -346,13 +349,13 @@ X.fatigue=function(body,auto){
    `<b>Сұрақ:</b> қай демалыстан кейін жұмыс қабілеті жақсырақ қалпына келеді?<div class="brow" id="fq">${[['Белсенді демалыстан кейін',1],['Енжар демалыстан кейін',0],['Айырмашылық жоқ',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="fres">1-раундты баста.</div><div class="fbar"><span>Күш (энергия)</span><i id="fen"></i></div>${tbl('ftab',['Раунд','Толық көтеру','Жартылай'],[['1-раунд','<span id="f1a">—</span>','<span id="f1b">—</span>'],['2-раунд','<span id="f2a">—</span>','<span id="f2b">—</span>']])}<div id="fcon"></div>`),
   async w=>{ start(1); for(let i=0;i<55;i++){ await w(180); lift(); } while(st.run) await w(200); await w(500); rest('act'); while(st.resting) await w(200); start(2); for(let i=0;i<55;i++){ await w(180); lift(); } while(st.run) await w(200); await w(600); ans(k.$('#fq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.E=100; st.ph=0; st.r=0; st.full=[0,0]; st.part=[0,0]; st.h=0; st.run=0;
+ const {k,st,isAuto,res}=W; st.E=100; st.ph=0; st.r=0; st.full=[0,0]; st.part=[0,0]; st.h=0; st.run=0; const D3=use3d('fatigue');
  const draw=()=>{ const a=-st.h*1.6; k.$('#fg').innerHTML=`<g transform="translate(230,80)"><rect x="0" y="0" width="70" height="200" rx="30" fill="#fcd34d" stroke="#b45309" stroke-width="3"/>
   <g transform="rotate(${a} 35 190)"><rect x="25" y="180" width="170" height="40" rx="20" fill="#fbbf24" stroke="#b45309" stroke-width="3"/><g transform="translate(200,200)"><rect x="-8" y="-30" width="16" height="60" fill="#334155"/><rect x="-30" y="-40" width="18" height="80" rx="4" fill="#475569"/><rect x="12" y="-40" width="18" height="80" rx="4" fill="#475569"/></g></g>
   <ellipse cx="35" cy="${110-st.h*.2}" rx="${26+st.h*.12}" ry="${55-st.h*.1}" fill="#ef4444" opacity=".8"/><text x="35" y="-14" text-anchor="middle" ${FONT} font-size="14" fill="#9f1239">бицепс</text></g>
   ${st.run?`<text x="480" y="80" text-anchor="middle" ${FONT} font-size="44" fill="#4f46e5">${Math.ceil(st.left)}</text><text x="480" y="110" text-anchor="middle" ${FONT} font-size="14" fill="#4f46e5">секунд</text>`:''}
   ${st.resting?`<text x="480" y="90" text-anchor="middle" ${FONT} font-size="20" fill="#059669">${st.rest==='act'?'🔄 Белсенді':'🪑 Енжар'} демалыс… ${Math.ceil(st.left)}</text>`:''}
-  <text x="120" y="420" ${FONT} font-size="16" fill="#334155">Толық көтерулер: ${st.r?st.full[st.r-1]:0}</text>`; k.$('#fen').style.width=st.E+'%'; k.$('#fen').style.background=st.E>50?'#10b981':st.E>25?'#f59e0b':'#ef4444'; };
+  <text x="120" y="420" ${FONT} font-size="16" fill="#334155">Толық көтерулер: ${st.r?st.full[st.r-1]:0}</text>`; S3({h:st.h,E:st.E,left:st.left||10,run:st.run,res:st.resting,rest:st.rest}); k.$('#fen').style.width=st.E+'%'; k.$('#fen').style.background=st.E>50?'#10b981':st.E>25?'#f59e0b':'#ef4444'; };
  const step=()=>{ k.stepTo(body,st.done?4:st.ph); k.$('#fs1').disabled=st.ph!==0||st.run; k.$('#fs2').disabled=st.ph!==2||st.run; k.$('#flift').disabled=!st.run; ['fpas','fact'].forEach(id=>k.$('#'+id).disabled=st.ph!==1||st.resting);
   k.tip(st.run?'💪 Тез-тез «Көтеру»!':st.done?'':['1-раундты баста','Демалыс түрін таңда','2-раундты баста','Сұраққа жауап бер 👉'][st.ph]); };
  const timer=(sec,tick,end)=>{ const t0=performance.now(); let last=t0; const loop=n=>{ if(k.state()!==st) return; const dt=Math.min(.25,(n-last)/1000); last=n; st.left=sec-(n-t0)/1000; tick&&tick(dt); if(st.left<=0){ end(); return; } draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); };
@@ -381,7 +384,7 @@ X.joint=function(body,auto){
    `Барлық 4 буынды өлшеп болған соң, сұраққа жауап бер: қай буынның қозғалыс көлемі ең үлкен және неге?<div class="brow" id="jq">${[['Иық — шар тәрізді, көп осьті',1],['Тізе — ең үлкен буын',0],['Білезік — ең кішкентай',0]].sort(()=>Math.random()-.5).map(([t,o])=>`<button class="xb" data-q="${o}">${t}</button>`).join('')}</div>`],
   `<div class="res" id="jres">Буынды таңда.</div>${tbl('jtab',['Буын','Қозғалыс көлемі','Түрі'],J.map(j=>[j[1],`<span id="jm_${j[0]}">—</span>`,`<span id="jy_${j[0]}">—</span>`]))}<div id="jcon"></div>`),
   async w=>{ for(const j of J){ pick(j[0]); await w(500); for(let a=0;a<=j[2];a+=8){ setA(a); await w(40); } setA(j[2]); await w(400); save(); await w(500); type(j[3].split(' (')[0]); await w(700); } ans(k.$('#jq [data-q="1"]')); });
- const {k,st,isAuto,res}=W; st.j=null; st.a=0; st.m={}; st.y={};
+ const {k,st,isAuto,res}=W; st.j=null; st.a=0; st.m={}; st.y={}; const D3=use3d('joint');
  const draw=()=>{ const j=J.find(x=>x[0]===st.j); let h='';
   if(!j) h=`<text x="300" y="220" text-anchor="middle" ${FONT} font-size="22" fill="#6366f1">Буынды таңда 👉</text>`;
   else { const lim=j[2], over=st.a>lim, a=Math.min(st.a,lim); const cx=260, cy=240, L=150;
@@ -393,7 +396,7 @@ X.joint=function(body,auto){
    h+=`<path d="M${sx} ${sy} A ${r} ${r} 0 ${a>180?1:0} 0 ${ex} ${ey}" fill="none" stroke="${over?'#ef4444':'#7c3aed'}" stroke-width="5" stroke-dasharray="6 5"/><text x="${cx+40}" y="${cy-110}" ${FONT} font-size="30" fill="${over?'#ef4444':'#4c1d95'}">${a}°</text>`;
    if(over) h+=`<text x="300" y="420" text-anchor="middle" ${FONT} font-size="18" fill="#ef4444">⛔ Бұдан әрі бүгілмейді — байламдар мен сүйектер шектейді</text>`;
    h+=`<text x="300" y="40" text-anchor="middle" ${FONT} font-size="20" fill="#334155">${j[1]}</text>`; }
-  k.$('#jg').innerHTML=h; };
+  k.$('#jg').innerHTML=h; if(j) S3({j:st.j,jn:j[1],a:st.a,lim:j[2]}); };
  const step=()=>{ const n=Object.keys(st.y).length; const cur=st.j&&!st.m[st.j]?1:st.j&&!st.y[st.j]?2:n<4?0:3; k.stepTo(body,st.done?4:cur); k.tip(st.done?'':['Келесі буынды таңда','Барынша бүгіп, кестеге жаз','Буын түрін таңда','Сұраққа жауап бер 👉'][cur]); };
  const pick=j=>{ st.j=j; st.a=0; k.$('#ja').value=0; k.$('#jav').textContent='0°'; k.$$('[data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===j)); res('jres','',J.find(x=>x[0]===j)[1]+' таңдалды. Сырғытпаны жылжыт.'); draw(); step(); };
  const setA=a=>{ st.a=a; k.$('#ja').value=a; const lim=st.j?J.find(x=>x[0]===st.j)[2]:180; k.$('#jav').textContent=Math.min(a,lim)+'°'; draw(); };

@@ -563,6 +563,32 @@ h1.ch-title{font-size:28px;line-height:1.1;margin:8px 0 4px;font-weight:900}
 .m .src{margin-top:6px;font-size:12px;font-weight:800;color:#6366f1}.offn{font-size:12px;color:#64748b;font-weight:800;margin:0}
 .m table.tt{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}.m table.tt th{background:#6366f1;color:#fff;padding:5px}.m table.tt td{border-top:1px solid #e0e7ff;padding:5px;font-weight:700}
 .wexp{background:#fff;border:1.5px solid #e0e7ff;border-radius:12px;padding:8px 10px;margin-top:8px}.wexp .why{border-top:1px dashed #c7d2fe;margin-top:6px;padding-top:6px}.actx{font-size:12.5px;color:#475569;background:#f1f5ff;border-left:3px solid #6366f1;padding:6px 8px;border-radius:8px;margin-bottom:6px}
+
+/* ---- book opening intro ---- */
+#intro{position:fixed;inset:0;z-index:58;perspective:2400px;pointer-events:auto;transition:opacity .45s}
+#intro.fade{opacity:0}
+#intro .ib{position:absolute;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+#intro .ib-block{position:absolute;inset:0;border-radius:4px 12px 12px 4px;background:repeating-linear-gradient(90deg,#fffdf6 0 3px,#efe4c8 3px 4px);box-shadow:0 2px 0 #ebe2cc,0 4px 0 #e0d5ba,0 6px 0 #d6c9ab,0 8px 0 #cbbd9c,0 40px 70px rgba(0,0,0,.5)}
+#intro .ib-page{position:absolute;inset:0;border-radius:0 12px 12px 0;background:linear-gradient(90deg,#efe4c8,#fffdf8 10%,#fffdf8 92%,#f3ead4);transform-origin:left center;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.45,.05,.35,1)}
+#intro .ib-page .bk{position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg);border-radius:12px 0 0 12px;background:linear-gradient(270deg,#efe4c8,#fffdf8 10%,#fffdf8 92%,#f3ead4)}
+#intro .ib-page::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%);pointer-events:none}
+#intro .ib-cover{position:absolute;inset:-6px -8px -6px 0;transform-origin:left center;transform-style:preserve-3d;transition:transform 1.25s cubic-bezier(.45,.05,.3,1)}
+#intro .ib-cover .f,#intro .ib-cover .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:4px 16px 16px 4px}
+#intro .ib-cover .f{background:#1a2b66 url(cover.jpg) center/cover no-repeat;box-shadow:inset 10px 0 18px rgba(0,0,0,.35),inset -2px 0 0 rgba(255,255,255,.25)}
+#intro .ib-cover .f::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.3),transparent 35%,transparent 70%,rgba(255,255,255,.12))}
+#intro .ib-cover .b{transform:rotateY(180deg);border-radius:16px 4px 4px 16px;background:linear-gradient(135deg,#1d3a8a,#0f1c45);box-shadow:inset -12px 0 20px rgba(0,0,0,.35)}
+#intro .ib-cover .b::after{content:"BIOAR · Биология 8";position:absolute;inset:18px;border:2px solid rgba(233,196,126,.55);border-radius:10px;display:grid;place-items:center;color:#e9c47e;font:800 18px Nunito,sans-serif;letter-spacing:.08em}
+#intro .ib.open .ib-cover{transform:rotateY(-178deg)}
+#intro .ib.open .ib-page.p1{transform:rotateY(-176deg);transition-delay:.35s}
+#intro .ib.open .ib-page.p2{transform:rotateY(-174deg);transition-delay:.5s}
+#intro .ib.open .ib-page.p3{transform:rotateY(-172deg);transition-delay:.65s}
+#intro .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 40%);opacity:0;transition:opacity .6s}
+#intro .ib.open .shade{opacity:1}
+#app.introing .book,#app.introing .nav{visibility:hidden}
+.lab .scene.s2.has3d{background:radial-gradient(ellipse at 50% 15%,#c4b5fd 0%,#8b8cf5 45%,#5b5bd6 100%)}
+.s2 .mview{position:absolute;right:10px;top:54px;width:48%;aspect-ratio:600/440;opacity:0;transform:scale(.85);transition:.4s;pointer-events:none;filter:drop-shadow(0 10px 22px rgba(30,27,75,.45));z-index:2}
+.s2 .mview.on{opacity:1;transform:none;pointer-events:auto}.s2 .mview svg{width:100%;height:100%}
+.s2.has3d canvas{position:absolute;inset:0}
 </style>
 </head>
 <body>
@@ -669,6 +695,7 @@ h1.ch-title{font-size:28px;line-height:1.1;margin:8px 0 4px;font-weight:900}
 <script src="real3d.js"></script>
 <script src="figs.js"></script>
 <script src="lab3d.js"></script>
+<script src="lab3d2.js"></script>
 <script src="kb.js"></script>
 <script src="teacher.js"></script>
 <script src="labs2.js"></script>
