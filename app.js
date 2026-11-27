@@ -135,7 +135,7 @@ const emoFor=n=>{ for(const [k,e] of EMO) if(n.toLowerCase().includes(k.toLowerC
 const termFor=(t,name)=>t.terms.find(r=>r[0].toLowerCase()===name.toLowerCase());
 const hasPhoto=id=>PHOTOS.includes(id);
 const INFOBAR=`<div class="infobar" id="pop"><div class="ie" id="ie">👆</div><div class="itx"><h4 id="ititle">Нысанды таңда — ол туралы біл!</h4><p id="itext">Төмендегі түймені немесе 3D модельдегі бөлікті бас.</p></div><div class="ictl"><button id="iprev" aria-label="Алдыңғы">‹</button><button id="inext" aria-label="Келесі">›</button><button id="iclose" aria-label="Жабу">✕</button></div></div>`;
-const STAGE=(hint)=>`<div class="stage" id="stageBox"><div class="mstat" id="mstat"></div><div class="sbtns"><button id="sAuto" title="Айналдыру">⟳</button><button id="sVr" title="VR режим (Cardboard)">VR</button><label title="AR-фото: суретке модельді қою">AR<input type="file" accept="image/*" capture="environment" id="sAr"></label><button id="sFull" title="Толық экран">⛶</button></div><button class="xfull" id="xFull">✕ Шығу</button><div class="drag-hint">${hint||'↔ Айналдыр · бөлікті бас'}</div></div>`;
+const STAGE=(hint)=>`<div class="stage" id="stageBox"><div class="mstat" id="mstat"></div><div class="sbtns"><button id="sAuto" title="Айналдыру">⟳</button><button id="sFull" title="Толық экран">⛶</button></div><button class="xfull" id="xFull">✕ Шығу</button><div class="drag-hint">${hint||'↔ Айналдыр · бөлікті бас'}</div></div>`;
 
 function renderSpread(i){
  const pL=$('pL'),pR=$('pR'); const p1=i*2+1,p2=i*2+2; current=null;
@@ -157,7 +157,7 @@ function renderSpread(i){
    <div class="secgrid">${B.sections.map(s=>{ const r=progress.tests[s.n]; return `<button class="secbtn glow" data-test="${s.n}" style="background:linear-gradient(135deg,${SECC[s.n][0]},${SECC[s.n][1]});--gc:${SECC[s.n][0]}88"><span>${s.n}. ${esc(s.title)}<small>${r?`Нәтиже: ${r.s}/${r.m}`:'Әлі тапсырылмаған'}</small></span></button>`; }).join('')}</div>
    <div class="prog"><h4>🏅 Жалпы нәтиже</h4><div class="stars">⭐ ${doneCount()} / ${TOP.length} тапсырма · 🏆 ${Object.keys(progress.tests).length} / 6 тест</div><div class="barw"><i style="width:${(doneCount()+Object.keys(progress.tests).length)/(TOP.length+6)*100}%"></i></div><p>Тест соңында BIOteacher қателеріңді түсіндіріп береді.</p></div></div><div class="pno">${p1}</div>`;
   pR.innerHTML=`<div class="ribbon"></div><div class="pin rp"><div class="rp-fill"><div class="endcards">
-   <div class="endcard"><span class="e">🧪</span><div><b>Виртуалды зертхана</b><p>Қан тобын анықта, амилазамен тәжірибе жаса, тыныс алу моделін сына.</p><button class="glow" style="background:linear-gradient(135deg,#10b981,#0ea5e9)" data-act="lab"><span>Зертханаға кіру</span></button></div></div>
+   <div class="endcard"><span class="e">🧪</span><div><b>Виртуалды зертхана</b><p>Әр тақырыпқа бір-бірден — 14 зертханалық жұмыс: микроскоп, тәжірибе, модель. «Өзім істеймін» немесе «Автоматты» режим.</p><button class="glow" style="background:linear-gradient(135deg,#10b981,#0ea5e9)" data-act="lab"><span>Зертханаға кіру</span></button></div></div>
    <div class="endcard"><span class="e">🤖</span><div><b>BIOteacher — ЖИ ұстаз</b><p>Түсінбегеніңді сұра, жаңа тест құрастырт, қателеріңді талдат.</p><button class="glow" style="background:linear-gradient(135deg,#1aa3e8,#5b5cf6)" data-act="ai"><span>Сұрақ қою</span></button></div></div>
    <div class="endcard"><span class="e">📚</span><div><b>Үш тілді сөздік</b><p>Барлық терминдер: қазақша · русский · English.</p><button class="glow" style="background:linear-gradient(135deg,#f59e0b,#ef4444)" data-act="dict"><span>Сөздікті ашу</span></button></div></div>
   </div><button class="start-btn glow" data-go="0"><span>📖 Мазмұнға оралу</span></button></div></div><div class="pno">${p2}</div>`;
@@ -217,11 +217,9 @@ function flushStage(){ if(!pendingStage) return; const {t,color}=pendingStage;
   else { $('ie').textContent='👆'; $('ititle').textContent='Нысанды таңда — ол туралы біл!'; $('itext').textContent='Төмендегі түймені немесе 3D модельдегі бөлікті бас.'; pop.classList.remove('show'); }
   pop.classList.remove('anim'); void pop.offsetWidth; pop.classList.add('anim'); if(chips) [...chips.children].forEach((b,idx)=>b.classList.toggle('on',items[idx]===o)); };
  // stage buttons
- const full=on=>{ sb.classList.toggle('full',on); if(!on){ sb.classList.remove('vr'); stage.vr=false; $('sVr').classList.remove('on'); } setTimeout(()=>stage.resize(),60); };
+ const full=on=>{ sb.classList.toggle('full',on); setTimeout(()=>stage.resize(),60); };
  $('sAuto').classList.toggle('on',stage.auto); $('sAuto').onclick=()=>{ stage.auto=!stage.auto; $('sAuto').classList.toggle('on',stage.auto); };
  $('sFull').onclick=()=>full(!sb.classList.contains('full')); $('xFull').onclick=()=>full(false);
- $('sVr').onclick=()=>{ stage.vr=!stage.vr; $('sVr').classList.toggle('on',stage.vr); sb.classList.toggle('vr',stage.vr); if(stage.vr){ stage.auto=true; full(true); toast('📱 Телефонды көлденең ұстап, VR көзілдірікке сал'); } else full(false); };
- $('sAr').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; sb.style.backgroundImage=`url("${URL.createObjectURL(f)}")`; toast('📷 AR-фото: модель сенің суретіңнің үстінде'); };
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const sb=document.querySelector('.stage.full'); if(sb){ sb.classList.remove('full','vr'); stage.vr=false; setTimeout(()=>stage.resize(),60); } } });
 
@@ -307,10 +305,11 @@ function closeQuiz(){ $('quiz').classList.remove('show'); if(spread===0||spread=
 function qHead(title,sub,grad){ return `<button class="x" aria-label="Жабу">×</button><div class="mhead" ${grad?`style="background:${grad}"`:''}><img src="${ICON.trophy||''}" alt=""><div><h2>${title}</h2><small>${sub}</small></div></div>`; }
 function bindX(){ $('quizCard').querySelector('.x').onclick=closeQuiz; }
 function openPicker(){ openModal(); $('quizCard').innerHTML=qHead('ҰБТ үлгісіндегі тест','Бөлімді таңда')+`<div class="mbody"><div class="secgrid">${B.sections.map(s=>{ const r=progress.tests[s.n]; return `<button class="secbtn glow" data-test="${s.n}" style="background:linear-gradient(135deg,${SECC[s.n][0]},${SECC[s.n][1]});--gc:${SECC[s.n][0]}88"><span>${s.n}. ${esc(s.title)}<small>${r?`Соңғы нәтиже: ${r.s}/${r.m}`:'7 сұрақ · 9 ұпай'}</small></span></button>`; }).join('')}</div>
- <p style="font-weight:700;color:#5d6580;font-size:14px">1–5 сұрақ: бір дұрыс жауап (1 ұпай). 6–7 сұрақ: бір немесе бірнеше дұрыс жауап (2 ұпай, бір қате — 1 ұпай).</p></div>`; bindX(); }
-function openTest(n){ openModal(); const sec=B.sections.find(s=>s.n===n); TQ={n,sec,Q:B.tests[n],i:0,s:0,m:0,wrong:[]}; showQ(); }
-function showQ(){ const c=$('quizCard'), q=TQ.Q[TQ.i], shapes=['▲','◆','●','■'], [c1,c2]=SECC[TQ.n];
- c.innerHTML=qHead(`${TQ.n}-бөлім · ҰБТ тест`,`${TQ.i+1}-сұрақ / ${TQ.Q.length} · ұпай: ${TQ.s}`,`linear-gradient(120deg,${c1},${c2})`)+`<div class="mbody"><div class="bar"><i style="width:${TQ.i/TQ.Q.length*100}%"></i></div><div class="mq">${esc(q.q)}${q.m?'<em>бірнеше жауап</em>':''}</div>
+ <p style="font-weight:700;color:#5d6580;font-size:14px">Әр бөлімде 30 сұрақ: 1–20 — бір дұрыс жауап (1 ұпай); 21–25 — жағдаяттық тапсырма (1 ұпай); 26–30 — бір немесе бірнеше дұрыс жауап (2 ұпай, бір қате — 1 ұпай). Ең жоғары ұпай — 35.</p></div>`; bindX(); }
+function openTest(n){ openModal(); const sec=B.sections.find(s=>s.n===n); const shuf=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }; const prep=q=>{ const ix=shuf(q.o.map((_,i)=>i)); return Object.assign({},q,{o:ix.map(i=>q.o[i]),a:q.a.map(x=>ix.indexOf(x)).sort((x,y)=>x-y)}); };
+ TQ={n,sec,Q:B.tests[n].map(prep),i:0,s:0,m:0,wrong:[]}; showQ(); }
+function showQ(){ const c=$('quizCard'), q=TQ.Q[TQ.i], shapes=['▲','◆','●','■','★'], [c1,c2]=SECC[TQ.n];
+ c.innerHTML=qHead(`${TQ.n}-бөлім · ҰБТ тест`,`${TQ.i+1}-сұрақ / ${TQ.Q.length} · ұпай: ${TQ.s}`,`linear-gradient(120deg,${c1},${c2})`)+`<div class="mbody"><div class="bar"><i style="width:${TQ.i/TQ.Q.length*100}%"></i></div>${q.ctx?`<div class="mctx">📋 ${esc(q.ctx)}</div>`:''}<div class="mq">${esc(q.q)}${q.m?'<em>бірнеше жауап</em>':''}</div>
   ${q.m?`<div class="picks">${q.o.map((o,j)=>`<button class="pk" data-j="${j}"><span class="e">${LET[j]}</span>${esc(o)}</button>`).join('')}</div><button class="check glow" id="qchk"><span>✔ Тексеру</span></button>`
    :`<div class="kopts">${q.o.map((o,j)=>`<button class="kopt k${j}" data-j="${j}"><span class="sh">${shapes[j]}</span>${esc(o)}</button>`).join('')}</div>`}
   <div class="qfb" id="qfb"></div><button class="next-btn glow" id="qnext"><span>${TQ.i<TQ.Q.length-1?'Келесі сұрақ →':'Нәтижені көру 🏆'}</span></button></div>`;
@@ -327,7 +326,7 @@ function showResult(){ const p=TQ.s/TQ.m, st=p>=.85?3:p>=.6?2:p>0?1:0; progress.
  $('quizCard').innerHTML=qHead(`${TQ.n}-бөлім · нәтиже`,esc(TQ.sec.title))+`<div class="mbody result"><img src="${ICON.trophy||''}" alt=""><div class="stars">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><div class="score">${TQ.s} / ${TQ.m}</div><p style="font-weight:800">${msg}</p>
   <div class="btns">${TQ.wrong.length?'<button class="glow" style="background:linear-gradient(135deg,#1aa3e8,#5b5cf6);--gc:rgba(91,92,246,.6)" id="rExplain"><span>🤖 Қателерімді түсіндір</span></button>':''}<button class="glow" style="background:linear-gradient(135deg,#ff5a8a,#ff8a3d)" id="rGen"><span>✨ Жаңа тест (ЖИ)</span></button><button class="glow" style="background:linear-gradient(135deg,#ffbf1f,#ff8a00)" id="rAgain"><span>↻ Қайта</span></button><button class="glow" style="background:linear-gradient(135deg,#3a7bff,#7c5cff)" id="rBack"><span>📖 Кітапқа оралу</span></button></div></div>`;
  bindX(); const T0=TQ;
- const ex=$('rExplain'); if(ex) ex.onclick=()=>{ closeQuiz(); BT.openTeacher(); BT.send(`Мен ${T0.n}-бөлімнің ҰБТ тестінде мына сұрақтарда қателестім. Әрқайсысының дұрыс жауабы неге дұрыс екенін қысқа түсіндірші:\n\n`+T0.wrong.map(w=>`Сұрақ: ${w.q.q}\nМенің жауабым: ${w.sel.map(j=>w.q.o[j]).join(', ')||'жауап бермедім'}\nДұрыс жауап: ${w.q.a.map(j=>w.q.o[j]).join(', ')}`).join('\n\n')); };
+ const ex=$('rExplain'); if(ex) ex.onclick=()=>{ closeQuiz(); if(BT.explainWrong&&BT.explainWrong(T0.wrong,T0.n)) return; BT.openTeacher(); BT.send(`Мен ${T0.n}-бөлімнің ҰБТ тестінде мына сұрақтарда қателестім. Әрқайсысының дұрыс жауабы неге дұрыс екенін қысқа түсіндірші:\n\n`+T0.wrong.map(w=>`Сұрақ: ${w.q.q}\nМенің жауабым: ${w.sel.map(j=>w.q.o[j]).join(', ')||'жауап бермедім'}\nДұрыс жауап: ${w.q.a.map(j=>w.q.o[j]).join(', ')}`).join('\n\n')); };
  $('rGen').onclick=()=>{ closeQuiz(); BT.openTeacher(); BT.genQuiz(T0.n); };
  $('rAgain').onclick=()=>openTest(T0.n); $('rBack').onclick=closeQuiz; if(st>=2) confetti(); }
 function openDict(){ openModal(); const all=[]; TOP.forEach((t,k)=>t.terms.forEach(r=>all.push({r,t,k})));
