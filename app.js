@@ -50,7 +50,7 @@ function registerParts(t,m,reg){ const used=new Set();
 class Stage{
  constructor(opts={}){
   this.opts=opts; const r=this.renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!opts.keep});
-  r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.LinearToneMapping; r.toneMappingExposure=1.0;
+  r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); r.outputEncoding=T.sRGBEncoding; r.localClippingEnabled=true; r.toneMapping=T.LinearToneMapping; r.toneMappingExposure=1.0;
   r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
   this.canvas=r.domElement; this.camera=new T.PerspectiveCamera(34,1,.1,200);
   this.items=[]; this.userRot=0; this.selected=null; this.update=()=>{}; this.auto=false; this.vr=false;
@@ -70,7 +70,8 @@ class Stage{
   const rc=new T.Raycaster(); rc.setFromCamera(v,this.camera); const hits=rc.intersectObjects(this.items,true);
   for(const h of hits){ if(h.object.isSprite) continue; let o=h.object; while(o&&!(o.userData&&o.userData.info)) o=o.parent; if(o){ this.select(o); return; } }
   this.select(null); }
- select(o){ this.selected=o; if(this.onSelect) this.onSelect(o); }
+ select(o){ const pm=this.selected&&this.selected.material; if(pm&&pm.userData.ei!=null){ pm.emissiveIntensity=pm.userData.ei; delete pm.userData.ei; }
+  this.selected=o; const m=o&&o.material; if(m&&m.emissive&&m.opacity>.01&&!Array.isArray(m)){ m.userData.ei=m.emissiveIntensity; } if(this.onSelect) this.onSelect(o); }
  dispose(){ if(!this.scene) return; this.scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) [].concat(o.material).forEach(m=>{ if(m.map&&m.map!==GLOWTEX) m.map.dispose(); m.dispose(); }); }); this.scene=null; }
  load(t,color){
   this.dispose(); this.items=[]; this.selected=null; this.userRot=0; this.zoom=1; this.t0=performance.now(); this.last=0;
@@ -94,7 +95,7 @@ class Stage{
   this.resize(); }
  tick(now){ if(!this.scene||!this.el||!this.canvas.isConnected) return; const t=(now-this.t0)/1000, dt=this.last?Math.min(.05,(now-this.last)/1000):0; this.last=now;
   this.update(t,dt); this.root.rotation.y=this.userRot+(this.auto?t*.35:Math.sin(t*.25)*.12);
-  if(this.selected){ const b=new T.Box3().setFromObject(this.selected); this.marker.visible=true; this.marker.position.set((b.min.x+b.max.x)/2,b.max.y+.34+Math.sin(t*5)*.07,(b.min.z+b.max.z)/2); this.marker.rotation.y=t*2; } else if(this.marker) this.marker.visible=false;
+  if(this.selected){ const sm=this.selected.material; if(sm&&sm.userData&&sm.userData.ei!=null) sm.emissiveIntensity=sm.userData.ei+.35+.25*Math.sin(t*5); const b=new T.Box3().setFromObject(this.selected); this.marker.visible=true; this.marker.position.set((b.min.x+b.max.x)/2,b.max.y+.34+Math.sin(t*5)*.07,(b.min.z+b.max.z)/2); this.marker.rotation.y=t*2; } else if(this.marker) this.marker.visible=false;
   if(this.ring) this.ring.material.opacity=1;
   const z=this.zoom||1; const r=this.renderer;
   if(this.vr&&this.w){ const hw=Math.floor(this.w/2); this.place(hw/this.h); const base=this.camera.position.clone().multiplyScalar(z); r.setScissorTest(true);
@@ -112,7 +113,7 @@ function trophyModel(){ const g=new T.Group(); const gold=M('#ffc53d',{metalness
  const bx=mesh(new T.BoxGeometry(.7,.18,.5),M('#7c3aed',{roughness:.4})); at(bx,0,-.09,0); g.add(bx);
  const st=new T.Mesh(new T.CylinderGeometry(.12,.12,.04,5),M('#fff7c2',{emissive:'#fff2a0',emissiveIntensity:.4})); st.rotation.x=Math.PI/2; at(st,0,.95,.5); g.add(st); return g; }
 function makeIcons(){
- const S=200; const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(S,S,false); r.setPixelRatio(1); r.outputEncoding=T.sRGBEncoding;
+ const S=200; const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(S,S,false); r.setPixelRatio(1); r.outputEncoding=T.sRGBEncoding; r.localClippingEnabled=true;
  const env=makeEnv(r);
  const shoot=(obj,key)=>{ const sc=new T.Scene(); sc.environment=env; sc.add(new T.HemisphereLight(0xffffff,0x887766,.6)); const d=new T.DirectionalLight(0xffffff,1.2); d.position.set(3,6,5); sc.add(d);
   const pivot=new T.Group(); pivot.add(obj); sc.add(pivot); const b=new T.Box3().setFromObject(obj); const size=b.getSize(new T.Vector3()), ctr=b.getCenter(new T.Vector3()); obj.position.sub(ctr); pivot.scale.setScalar(2.1/Math.max(size.x,size.y,size.z));
@@ -142,7 +143,7 @@ function renderSpread(i){
   setTheme('#7c5cff','#ff5a8a'); const n=doneCount();
   pL.innerHTML=`<div class="ribbon"></div><div class="pin">
    <div class="ch-head"><img class="ch-icon" src="${ICON.trophy||''}" alt=""><div><span class="ch-badge">📖 КІТАП ІШІНДЕ</span><h1 class="ch-title">Мазмұны</h1><div class="ch-sub">6 бөлім · 14 тақырып · ҰБТ тесттер</div></div></div>
-   <ul class="toc">${TOP.map((t,k)=>`<li data-go="${k+1}" style="--cc:${SECC[t.sec.n][0]}"><div class="ic" style="background:linear-gradient(135deg,${SECC[t.sec.n][0]}22,${SECC[t.sec.n][1]}33)"><img src="${ICON[t.id]||''}" alt=""></div>
+   <ul class="toc">${TOP.map((t,k)=>`<li data-go="${k+1}" style="--cc:${SECC[t.sec.n][0]}"><div class="ic" style="background:linear-gradient(135deg,${SECC[t.sec.n][0]}22,${SECC[t.sec.n][1]}33)"><img data-ic="${t.id}" src="${ICON[t.id]||''}" alt=""></div>
     <div class="t"><u>${t.id}</u>${esc(t.title)}<small>${t.sec.n}-бөлім · ${esc(t.sec.title)}</small></div><div class="done">${progress.tasks[t.id]?'⭐':''}</div><div class="pg">${(k+1)*2+1}-бет</div></li>`).join('')}</ul>
    <div class="prog"><h4>🏅 Сенің жетістігің</h4><div class="stars">⭐ ${n} / ${TOP.length} жұлдыз</div><div class="barw"><i style="width:${n/TOP.length*100}%"></i></div>
     <p>${n===TOP.length?'Барлық тапсырма орындалды! Енді ҰБТ тесттерін тапсыр 🏆':'Әр тақырыптың тапсырмасын орындап, жұлдыз жина!'}</p></div></div><div class="pno">${p1}</div>`;
@@ -162,7 +163,7 @@ function renderSpread(i){
   </div><button class="start-btn glow" data-go="0"><span>📖 Мазмұнға оралу</span></button></div></div><div class="pno">${p2}</div>`;
  } else {
   const t=TOP[i-1], sec=t.sec, [c,c2]=SECC[sec.n], X=EXTRA[t.id]||{mem:[]}; current=t; setTheme(c,c2);
-  let h=`<div class="ribbon"></div><div class="pin"><div class="ch-head"><img class="ch-icon" src="${ICON[t.id]||''}" alt=""><div><span class="ch-badge">${sec.n}-БӨЛІМ · ${t.id}</span><h1 class="ch-title">${esc(t.title)}</h1><div class="ch-sub">${esc(sec.title)}</div></div></div>`;
+  let h=`<div class="ribbon"></div><div class="pin"><div class="ch-head"><img class="ch-icon" data-ic="${t.id}" src="${ICON[t.id]||''}" alt=""><div><span class="ch-badge">${sec.n}-БӨЛІМ · ${t.id}</span><h1 class="ch-title">${esc(t.title)}</h1><div class="ch-sub">${esc(sec.title)}</div></div></div>`;
   const ICONS=['🔬','🧩','⚙️','💡','🧪','📌'];
   t.text.forEach((p,j)=>{ if(p.startsWith('<table')) h+=p; else if(j===0) h+=`<p class="lead">${p}</p>`; else h+=`<div class="pcard"><span class="pn">${ICONS[(j-1)%ICONS.length]}</span><p>${p}</p></div>`; });
   h+=`<div class="duo"><div class="remember"><b>Есте сақта!</b><ul>${X.mem.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div><div class="fact"><span class="bulb">💡</span><div><b>Білесің бе?</b>${esc(t.fact)}</div></div></div>`;
@@ -200,9 +201,12 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitPages(
 
 let pendingStage=null, deferStage=false;
 function loadStage(t,color){ pendingStage={t,color}; const sb=$('stageBox'); if(sb) sb.classList.add('loading'); const ch=$('chips'); if(ch) ch.innerHTML='<span class="chip-sk"></span><span class="chip-sk"></span><span class="chip-sk"></span>'; if(!deferStage) setTimeout(flushStage,40); }
-function flushStage(){ if(!pendingStage) return; const {t,color}=pendingStage; pendingStage=null; const sb=$('stageBox'); if(!sb) return;
+function flushStage(){ if(!pendingStage) return; const {t,color}=pendingStage;
+ if(window.REAL3D&&REAL3D.handles(t.model)&&!REAL3D.has(t.model)){ const ps=pendingStage; REAL3D.load(t.model).then(()=>{ if(pendingStage===ps) flushStage(); }); return; }
+ pendingStage=null; const sb=$('stageBox'); if(!sb) return;
  try{ stage.load(t,color); stage.mount(sb); }catch(e){ console.warn(e); }
  sb.classList.remove('loading');
+ { let cr=sb.querySelector('.credit'); if(!cr){ cr=document.createElement('a'); cr.className='credit'; cr.target='_blank'; cr.rel='noopener'; cr.href='https://github.com/Z-Anatomy/Models-of-human-anatomy'; cr.textContent='3D: Z-Anatomy / BodyParts3D · CC BY-SA 4.0'; sb.appendChild(cr); } cr.style.display=(window.REAL3D&&REAL3D.has(t.model))?'':'none'; }
  const pop=$('pop'), chips=$('chips'), items=stage.items||[];
  if(chips){ chips.innerHTML=''; items.forEach(o=>{ const n=o.userData.info.name; const b=document.createElement('button'); b.className='chip'; b.innerHTML=`<i>${emoFor(n)}</i>${esc(n)}`; b.onclick=()=>stage.select(o); chips.appendChild(b); }); }
  const mc=$('mctl'); if(mc){ mc.innerHTML=''; if(stage.model&&stage.model.controls){ mc.innerHTML=stage.model.controls.html; stage.model.controls.bind(mc); } }
@@ -343,6 +347,7 @@ function openBook(to=0){ if(opening) return; opening=true; $('coverBook').classL
 $('coverBook').onclick=()=>openBook(0); $('coverBtn').onclick=()=>openBook(0); $('nBook').onclick=()=>openBook(1); $('nToc').onclick=()=>openBook(0);
 $('nTest').onclick=()=>{ openBook(LAST); setTimeout(openPicker,1000); }; $('nAi').onclick=()=>BT.openTeacher(); $('nHome').onclick=()=>$('cover').scrollTo({top:0,behavior:'smooth'});
 try{ if(T) makeIcons(); }catch(e){ console.warn(e); }
+if(T&&window.REAL3D) REAL3D.loadAll().then(()=>{ try{ makeIcons(); document.querySelectorAll('img[data-ic]').forEach(i=>{ const s=ICON[i.dataset.ic]; if(s&&s.length>2000) i.src=s; }); }catch(e){ console.warn(e); } });
 ['trophy',...TOP.map(t=>t.id)].forEach(k=>{ if(!ICON[k]||ICON[k].length<2000){ const t=TOP.find(x=>x.id===k); const e=k==='trophy'?'🏆':emoFor(t?Object.values(t.parts)[0][0]:''); ICON[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="72" font-size="70" text-anchor="middle">${e}</text></svg>`); } });
 $('quizIco').src=ICON.trophy;
 $('btnCover').onclick=()=>{ $('coverBook').classList.remove('opening'); $('cover').classList.remove('hide'); $('app').classList.remove('show'); };
