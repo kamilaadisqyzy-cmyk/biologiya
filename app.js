@@ -170,7 +170,7 @@ function renderSpread(i){
   h+=`<div class="gloss-h">📚 ${t.terms.length} жаңа термин — «Терминдер» қойындысында</div></div><div class="pno">${p1}</div>`;
   pL.innerHTML=h;
   const F=FIGS[t.id];
-  const photo=F?`<div class="photo" id="photo">${hasPhoto(t.id)?`<img src="img/${t.id}.jpg" width="1200" height="675" alt="${esc(F.cap)}">`:''}<div class="svgw" ${hasPhoto(t.id)?'':'style="display:block"'}>${F.svg}</div>
+  const photo=F?`<div class="photo" id="photo">${hasPhoto(t.id)?`<img src="${(window.__IMG||{})[t.id]||'img/'+t.id+'.jpg'}" width="1200" height="675" alt="${esc(F.cap)}">`:''}<div class="svgw" ${hasPhoto(t.id)?'':'style="display:block"'}>${F.svg}</div>
    <div class="pcap"><span><b>${t.id}-сурет.</b> ${esc(F.cap)}</span>${hasPhoto(t.id)?'<button id="figT">Белгілері бар сызба</button>':''}</div></div>`:'';
   pR.innerHTML=`<div class="ribbon"></div><div class="pin rp">
    <div class="tabs"><button class="tab on" data-t="v">🧊 3D модель</button><button class="tab" data-t="p">🖼 Сурет</button><button class="tab" data-t="g">📚 Терминдер</button><button class="tab" data-t="t">🎮 Тапсырма ${progress.tasks[t.id]?'⭐':''}</button></div>

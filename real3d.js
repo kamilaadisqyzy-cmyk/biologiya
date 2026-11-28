@@ -13,7 +13,7 @@ function parse(buf){ const THREE=T(); const dv=new DataView(buf); const hl=dv.ge
  return head; }
 const WAIT={};
 window.__M3D=(n,b64)=>{ try{ const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); DATA[n]=parse(u.buffer); }catch(e){ FAIL[n]=1; console.warn('m3d',n,e); } if(WAIT[n]) WAIT[n](); };
-function load(n){ if(!PROM[n]) PROM[n]=new Promise(res=>{ WAIT[n]=res; const s=document.createElement('script'); s.src='m3d/'+n+'.js'; s.async=true; s.onerror=()=>{ FAIL[n]=1; res(); }; document.head.appendChild(s); setTimeout(()=>{ if(!DATA[n]){ FAIL[n]=1; res(); } },45000); }); return PROM[n]; }
+function load(n){ if(DATA[n]) return Promise.resolve(DATA[n]); if(!PROM[n]) PROM[n]=new Promise(res=>{ WAIT[n]=res; const s=document.createElement('script'); s.src='m3d/'+n+'.js'; s.async=true; s.onerror=()=>{ FAIL[n]=1; res(); }; document.head.appendChild(s); setTimeout(()=>{ if(!DATA[n]){ FAIL[n]=1; res(); } },45000); }); return PROM[n]; }
 
 /* ---------- helpers ---------- */
 const BONE=new Set(['bone','sk','sp','rib','st','cl','sca','hum','fa','hand','pel','fem','pat','tib','foot','ub','lb','fib','teeth','lar']);
